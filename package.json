@@ -1,0 +1,11 @@
+{
+  "name": "hummingbird-helper",
+  "version": "1.0.0",
+  "description": "蜂鸟众包午高峰辅助决策与自动线路规划工具",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 8080",
+    "build": "echo 'Static site - no build step required'",
+    "preview": "python3 -m http.server 8080"
+  }
+}

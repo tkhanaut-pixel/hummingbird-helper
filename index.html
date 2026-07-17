@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <!-- PWA / iOS Web App -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="接单助手">
+  <meta name="application-name" content="接单助手">
+  <meta name="theme-color" content="#FF6B00">
+  <meta name="msapplication-TileColor" content="#FF6B00">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+
+  <title>蜂鸟接单助手 · 午高峰线路规划</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <div class="nav-bar">
+    <span class="nav-title">蜂鸟接单助手</span>
+    <span class="nav-badge">午高峰</span>
+    <div class="nav-links">
+      <a href="#" data-nav="home" class="nav-link active">首页</a>
+      <a href="#" data-nav="settings" class="nav-link">设置</a>
+    </div>
+  </div>
+
+  <!-- ========== 首页 ========== -->
+  <div id="page-home" class="app-page" style="display:block;">
+
+    <!-- 路线规划区域 (最高优先级) -->
+    <div class="page-container">
+      <div class="section-header">
+        <h2>当前路线</h2>
+        <span class="section-desc">自动重新规划线路</span>
+      </div>
+      <div id="routeSection">
+        <div class="card route-empty">
+          <div class="route-empty-icon">&#x1F4CD;</div>
+          <div class="route-empty-text">暂无路线规划</div>
+          <div class="route-empty-hint">接入订单后将自动规划取送路线</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 订单状态概览 -->
+    <div class="page-container" style="padding-top:0;">
+      <div id="orderSummary"></div>
+    </div>
+
+    <!-- 新增订单按钮组 -->
+    <div class="page-container" style="padding-top:0;">
+      <div class="add-order-buttons">
+        <button id="addOrderBtn" class="btn btn-primary btn-lg btn-block">+ 新增订单</button>
+
+        <!-- 语音录入 -->
+        <div id="voiceSection" class="voice-section" style="display:none;">
+          <button id="voiceBtn" class="btn btn-voice btn-block">
+            语音录入订单
+          </button>
+          <div class="voice-status" id="voiceStatus"></div>
+        </div>
+        <div id="voiceUnavailable" class="voice-unavailable" style="display:none;">
+          语音录入在此设备上不可用，请使用手动录入
+        </div>
+      </div>
+    </div>
+
+    <!-- 进行中订单列表 -->
+    <div class="page-container" style="padding-top:0;">
+      <div id="orderListSection"></div>
+    </div>
+  </div>
+
+  <!-- ========== 设置页面 ========== -->
+  <div id="page-settings" class="app-page" style="display:none;">
+    <div class="page-container">
+      <div class="section-header">
+        <h2>设置</h2>
+      </div>
+
+      <div class="card settings-card">
+        <div class="setting-item">
+          <div class="setting-label">最低可接受订单金额</div>
+          <div class="setting-value-static">
+            <span class="font-bold">2.50</span>
+            <span class="text-secondary" style="font-size:0.75rem;">（硬性规则，低于此价格显示"不建议接"）</span>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <label class="setting-label" for="travelSpeed">骑行速度 (km/h)</label>
+          <input type="number" id="travelSpeed" class="setting-input" min="10" max="50" value="25">
+        </div>
+
+        <div class="setting-item">
+          <label class="setting-label" for="pickupWait">取餐等待时间 (分钟)</label>
+          <input type="number" id="pickupWait" class="setting-input" min="1" max="30" value="5">
+        </div>
+
+        <div class="setting-item">
+          <label class="setting-label" for="dropoffTime">送达停留时间 (分钟)</label>
+          <input type="number" id="dropoffTime" class="setting-input" min="1" max="15" value="3">
+        </div>
+
+        <div class="setting-item">
+          <label class="setting-label" for="safetyBuffer">安全缓冲时间 (分钟)</label>
+          <input type="number" id="safetyBuffer" class="setting-input" min="1" max="60" value="10">
+        </div>
+
+        <div class="setting-actions">
+          <button id="saveSettingsBtn" class="btn btn-primary">保存设置</button>
+          <button id="resetSettingsBtn" class="btn btn-outline">恢复默认</button>
+        </div>
+      </div>
+
+      <div class="section-header mt-20">
+        <h2>数据管理</h2>
+      </div>
+
+      <div class="card">
+        <button id="loadDemoBtn" class="btn btn-outline btn-block">加载演示数据</button>
+        <button id="clearAllBtn" class="btn btn-outline btn-block mt-12" style="color:#E53935;border-color:#E53935;">清除所有数据</button>
+      </div>
+
+      <div class="page-note mt-16">
+        <p>蜂鸟众包午高峰辅助决策工具 v1.0</p>
+        <p>自动重新规划线路 · 不超时优先 · 仅供参考</p>
+        <p style="margin-top:8px;color:var(--text-light);">
+          本工具仅在用户完成接单或状态变更后自动重新计算路线<br>
+          不会自动读取蜂鸟订单，不会自动抢单，不会后台监控
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 订单模态框 ========== -->
+  <div id="orderModal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">新增订单</h3>
+        <button id="modalClose" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="orderId">
+
+        <div class="form-group">
+          <label class="form-label" for="orderName">订单名称 *</label>
+          <input type="text" id="orderName" class="form-input" placeholder="例: 订单A - 奶茶" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="shopName">商家名称 *</label>
+          <input type="text" id="shopName" class="form-input" placeholder="例: 华强新天地蜜雪冰城" autocomplete="off">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex:1;">
+            <label class="form-label" for="shopArea">商家区域</label>
+            <select id="shopArea" class="form-input"></select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="form-label" for="dropoffArea">送达区域</label>
+            <select id="dropoffArea" class="form-input"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex:1;">
+            <label class="form-label" for="orderPrice">订单金额 (元) *</label>
+            <input type="number" id="orderPrice" class="form-input" placeholder="例: 5.0" step="0.1" min="0" oninput="App.evaluateOrderPreview()">
+            <div id="evaluateResult" style="display:none;margin-top:4px;font-size:0.8rem;"></div>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="form-label" for="deadlineMinutes">截止时间 (分钟) *</label>
+            <input type="number" id="deadlineMinutes" class="form-input" placeholder="例: 35" min="1">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="orderDistance">配送距离 (km)</label>
+          <input type="number" id="orderDistance" class="form-input" placeholder="选填" step="0.1" min="0">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="orderNote">备注</label>
+          <input type="text" id="orderNote" class="form-input" placeholder="选填" autocomplete="off">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelOrderBtn" class="btn btn-outline">取消</button>
+        <button id="saveOrderBtn" class="btn btn-primary">确认接单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页脚 -->
+  <div class="app-footer">
+    <p>仅供个人骑手参考 · 非官方工具</p>
+    <p>自动重新规划线路（非自动读取订单/自动抢单）</p>
+  </div>
+
+  <!-- JS 文件 -->
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/order.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Service Worker 注册 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').then(function (reg) {
+          console.log('SW registered:', reg.scope);
+        }).catch(function (err) {
+          console.log('SW registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

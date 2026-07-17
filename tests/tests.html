@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>蜂鸟辅助决策 - 单元测试</title>
+  <style>
+    :root {
+      --pass: #2E7D32; --fail: #C62828; --bg: #F5F5F5; --card: #FFF;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+    body { font-family: var(--font); background: var(--bg); margin: 0; padding: 16px; max-width: 700px; margin: 0 auto; }
+    h1 { font-size: 1.3rem; text-align: center; margin-bottom: 4px; }
+    .subtitle { text-align: center; color: #888; font-size: 0.8rem; margin-bottom: 16px; }
+    .summary-bar { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; font-weight: 700; }
+    .summary-pass { color: var(--pass); }
+    .summary-fail { color: var(--fail); }
+    .test-case { background: var(--card); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid #E0E0E0; }
+    .test-case.pass { border-left-color: var(--pass); }
+    .test-case.fail { border-left-color: var(--fail); }
+    .test-header { display: flex; justify-content: space-between; align-items: center; }
+    .test-name { font-weight: 600; font-size: 0.9rem; }
+    .test-status { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+    .test-status.pass { background: #E8F5E9; color: var(--pass); }
+    .test-status.fail { background: #FFEBEE; color: var(--fail); }
+    .test-detail { font-size: 0.8rem; color: #666; margin-top: 4px; }
+    .btn { display: inline-block; padding: 10px 24px; background: #FF6B00; color: #FFF; border: none; border-radius: 20px; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-align: center; }
+    .btn:active { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <h1>蜂鸟辅助决策 - 单元测试</h1>
+  <p class="subtitle">15 项功能测试</p>
+
+  <div class="summary-bar">
+    <span>通过: <span id="passCount" class="summary-pass">0</span></span>
+    <span>失败: <span id="failCount" class="summary-fail">0</span></span>
+    <span>总计: <span id="totalCount">0</span></span>
+  </div>
+
+  <div style="text-align:center;margin-bottom:16px;">
+    <button class="btn" onclick="runAllTests()">运行全部测试</button>
+  </div>
+
+  <div id="testResults"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/order.js"></script>
+  <script src="../js/router.js"></script>
+
+  <script>
+    var testResults = [];
+    var passCount = 0;
+    var failCount = 0;
+
+    function assert(condition, msg) {
+      if (!condition) throw new Error(msg || 'Assertion failed');
+    }
+
+    function assertEquals(expected, actual, msg) {
+      if (expected !== actual) {
+        throw new Error((msg || '') + ' Expected: ' + expected + ', Got: ' + actual);
+      }
+    }
+
+    function assertTrue(condition, msg) {
+      if (!condition) throw new Error(msg || 'Expected true, got false');
+    }
+
+    function assertFalse(condition, msg) {
+      if (condition) throw new Error(msg || 'Expected false, got true');
+    }
+
+    function assertNotNull(value, msg) {
+      if (value === null || value === undefined) {
+        throw new Error(msg || 'Expected non-null value');
+      }
+    }
+
+    function clearData() {
+      localStorage.removeItem('hb_orders');
+      localStorage.removeItem('hb_settings');
+      localStorage.removeItem('hb_route');
+    }
+
+    function logResult(name, passed, detail) {
+      testResults.push({ name: name, passed: passed, detail: detail || '' });
+      if (passed) passCount++; else failCount++;
+    }
+
+    function renderResults() {
+      var html = '';
+      testResults.forEach(function (r, i) {
+        var cls = r.passed ? 'pass' : 'fail';
+        var statusText = r.passed ? 'PASS' : 'FAIL';
+        html +=
+          '<div class="test-case ' + cls + '">' +
+          '  <div class="test-header">' +
+          '    <span class="test-name">' + (i + 1) + '. ' + r.name + '</span>' +
+          '    <span class="test-status ' + cls + '">' + statusText + '</span>' +
+          '  </div>' +
+          (r.detail ? '<div class="test-detail">' + r.detail + '</div>' : '') +
+          '</div>';
+      });
+      document.getElementById('testResults').innerHTML = html;
+      document.getElementById('passCount').textContent = passCount;
+      document.getElementById('failCount').textContent = failCount;
+      document.getElementById('totalCount').textContent = testResults.length;
+    }
+
+    // ========== TEST 1: 2.4元订单应显示"不建议接" ==========
+    function test1() {
+      clearData();
+      var name = '2.4元订单应显示"不建议接"';
+      try {
+        var order = { orderName: '测试', shopName: '华强', price: 2.4, deadlineMinutes: 30 };
+        var result = OrderManager.evaluateOrder(order);
+        assertFalse(result.recommend, '应该不建议接');
+        assertTrue(result.reasons.length > 0, '应该有原因');
+        assertTrue(result.reasons[0].indexOf('2.4') !== -1, '原因应包含价格');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 2: 2.5元订单不应因为价格被拒绝 ==========
+    function test2() {
+      clearData();
+      var name = '2.5元订单不应因为价格被拒绝';
+      try {
+        var order = { orderName: '测试2', shopName: '后营', price: 2.5, deadlineMinutes: 30 };
+        var result = OrderManager.evaluateOrder(order);
+        assertTrue(result.priceLevel === 'ok', '价格级别应为ok');
+        // 2.5 不应该因为价格被拒绝
+        var priceRejected = false;
+        result.reasons.forEach(function (r) {
+          if (r.indexOf('低于最低可接受价格') !== -1) priceRejected = true;
+        });
+        assertFalse(priceRejected, '2.5元不应因价格被拒绝');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 3: 新订单确认接单后自动生成路线 ==========
+    function test3() {
+      clearData();
+      var name = '新订单确认接单后自动生成路线';
+      try {
+        var order = { orderName: '订单A', shopName: '华强新天地蜜雪冰城', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var result = OrderManager.acceptAndPlan(order);
+        assertTrue(result.success, '接单应成功');
+        assertNotNull(result.plan, '应生成路线');
+        assertTrue(result.plan.steps.length === 2, '应有2步 (取餐+送达), 实际: ' + result.plan.steps.length);
+        assertEquals('pickup', result.plan.steps[0].type, '第一步应为取餐');
+        assertEquals('dropoff', result.plan.steps[1].type, '第二步应为送达');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 4: 第二笔订单接入后自动重新规划全部订单 ==========
+    function test4() {
+      clearData();
+      var name = '第二笔订单接入后自动重新规划全部订单';
+      try {
+        var order1 = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                        dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        OrderManager.acceptAndPlan(order1);
+
+        var order2 = { orderName: '订单B', shopName: '后营黄焖鸡', shopArea: '后营商圈',
+                        dropoffArea: '御景园', price: 6.5, deadlineMinutes: 40 };
+        var result2 = OrderManager.acceptAndPlan(order2);
+        assertTrue(result2.success, '第二单接单应成功');
+        assertTrue(result2.plan.steps.length >= 3, '应包含两个订单的全部步骤');
+        assertEquals(2, result2.plan.orderIds.length, '应包含2个订单ID');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 5: 订单变为已取餐后自动重新规划 ==========
+    function test5() {
+      clearData();
+      var name = '订单变为已取餐后自动重新规划';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var acceptResult = OrderManager.acceptAndPlan(order);
+        var orderId = acceptResult.order.id;
+
+        Store.updateOrder(orderId, { status: CONFIG.orderStatus.PICKED_UP });
+        var plan = Router.generatePlan();
+        assertTrue(plan.steps.length === 1, '已取餐后应只剩送达步骤');
+        assertEquals('dropoff', plan.steps[0].type, '唯一步骤应为送达');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 6: 订单已送达后自动从路线中移除 ==========
+    function test6() {
+      clearData();
+      var name = '订单已送达后自动从路线中移除';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var acceptResult = OrderManager.acceptAndPlan(order);
+        var orderId = acceptResult.order.id;
+
+        Store.updateOrder(orderId, { status: CONFIG.orderStatus.PICKED_UP });
+        Store.updateOrder(orderId, { status: CONFIG.orderStatus.DELIVERED });
+        var plan = Router.generatePlan();
+        assertEquals(0, plan.steps.length, '已送达后路线应为空');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 7: 已取餐订单不能再次出现取餐步骤 ==========
+    function test7() {
+      clearData();
+      var name = '已取餐订单不能再次出现取餐步骤';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var acceptResult = OrderManager.acceptAndPlan(order);
+        var orderId = acceptResult.order.id;
+
+        Store.updateOrder(orderId, { status: CONFIG.orderStatus.PICKED_UP });
+
+        // 再接入一个订单
+        var order2 = { orderName: '订单B', shopName: '后营黄焖鸡', shopArea: '后营商圈',
+                        dropoffArea: '御景园', price: 6.5, deadlineMinutes: 40 };
+        var result2 = OrderManager.acceptAndPlan(order2);
+
+        var plan = result2.plan;
+        plan.steps.forEach(function (step) {
+          if (step.orderId === orderId) {
+            assertTrue(step.type === 'dropoff', '已取餐订单不应出现取餐步骤');
+          }
+        });
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 8: 送达步骤不能排在对应取餐步骤之前 ==========
+    function test8() {
+      clearData();
+      var name = '送达步骤不能排在对应取餐步骤之前';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var result = OrderManager.acceptAndPlan(order);
+        var plan = result.plan;
+        plan.steps.forEach(function (step) {
+          if (step.type === 'pickup') {
+            var pickupIdx = plan.steps.indexOf(step);
+            // 检查后续步骤
+            for (var i = pickupIdx + 1; i < plan.steps.length; i++) {
+              if (plan.steps[i].orderId === step.orderId) {
+                assertTrue(plan.steps[i].type === 'dropoff', '取餐后应对应送达');
+              }
+            }
+          }
+        });
+        // 确保第一步不是送达
+        assertTrue(plan.steps[0].type === 'pickup', '第一步不能是送达');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 9: 无安全路线时仍返回风险最低路线 ==========
+    function test9() {
+      clearData();
+      var name = '无安全路线时仍返回风险最低路线';
+      try {
+        // 创建时间非常紧的订单（无法全部按时完成）
+        var order1 = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                        dropoffArea: '高铁站', price: 5.0, deadlineMinutes: 15 };
+        var order2 = { orderName: '订单B', shopName: '后营黄焖鸡', shopArea: '后营商圈',
+                        dropoffArea: '市政府', price: 6.5, deadlineMinutes: 15 };
+        var order3 = { orderName: '订单C', shopName: '万达快餐', shopArea: '万达广场',
+                        dropoffArea: '东区', price: 4.0, deadlineMinutes: 15 };
+
+        OrderManager.acceptAndPlan(order1);
+        OrderManager.acceptAndPlan(order2);
+        var result3 = OrderManager.acceptAndPlan(order3);
+
+        assertNotNull(result3.plan, '即使无安全路线也应返回规划');
+        assertTrue(result3.plan.steps.length > 0, '应有步骤');
+        // isFallbackPlan 或 hasLateOrders 应存在
+        assertTrue(result3.plan.isFallbackPlan === true || result3.plan.hasLateOrders === true ||
+                   result3.plan.reason.indexOf('风险最低') !== -1 || result3.plan.reason.indexOf('超时') !== -1,
+                   '应标注风险状态');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 10: 修改路线参数后自动重新规划 ==========
+    function test10() {
+      clearData();
+      var name = '修改路线参数后自动重新规划';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        OrderManager.acceptAndPlan(order);
+
+        Store.saveSettings({ travelSpeedKph: 30, pickupWaitMinutes: 10, dropoffMinutes: 5, safetyBufferMinutes: 15 });
+        var plan2 = Router.onSettingsChanged().plan;
+
+        assertNotNull(plan2, '设置变更后应重新规划');
+        assertTrue(plan2.steps.length > 0, '应有路线步骤');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 11: 应用重新加载后恢复订单并重新生成路线 ==========
+    function test11() {
+      clearData();
+      var name = '应用重新加载后恢复订单并重新生成路线';
+      try {
+        var order = { orderName: '订单A', shopName: '华强蜜雪', shopArea: '华强新天地',
+                       dropoffArea: '上东国际', price: 5.0, deadlineMinutes: 35 };
+        var result = OrderManager.acceptAndPlan(order);
+        var orderId = result.order.id;
+
+        // 模拟重新加载: 订单在 localStorage 中，重新调用规划
+        var loadedOrders = Store.getActiveOrders();
+        assertTrue(loadedOrders.length > 0, '应有订单从存储中加载');
+
+        var plan = Router.generatePlan();
+        assertNotNull(plan, '重新加载后应重新生成路线');
+        assertTrue(plan.steps.length === 2, '应有2步');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 12: 四单情况下能够正常枚举合理线路 ==========
+    function test12() {
+      clearData();
+      var name = '四单情况下能够正常枚举合理线路';
+      try {
+        var orders = [
+          { orderName: 'A', shopName: 'sA', shopArea: '华强新天地', dropoffArea: '上东国际', price: 5, deadlineMinutes: 45 },
+          { orderName: 'B', shopName: 'sB', shopArea: '后营商圈', dropoffArea: '御景园', price: 6, deadlineMinutes: 50 },
+          { orderName: 'C', shopName: 'sC', shopArea: '万达广场', dropoffArea: '开发区', price: 4.5, deadlineMinutes: 40 },
+          { orderName: 'D', shopName: 'sD', shopArea: '上东国际', dropoffArea: '老城区', price: 7, deadlineMinutes: 55 }
+        ];
+
+        orders.forEach(function (o) {
+          OrderManager.acceptAndPlan(o);
+        });
+
+        var plan = Store.getRoutePlan();
+        assertNotNull(plan, '四单应有路线规划');
+        assertTrue(plan.steps.length >= 6, '四单应至少有6步 (4取餐+部分送达)');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 13: 删除订单后自动更新路线 ==========
+    function test13() {
+      clearData();
+      var name = '删除订单后自动更新路线';
+      try {
+        var order1 = { orderName: 'A', shopName: 'sA', shopArea: '华强新天地', dropoffArea: '上东国际', price: 5, deadlineMinutes: 35 };
+        var order2 = { orderName: 'B', shopName: 'sB', shopArea: '后营商圈', dropoffArea: '御景园', price: 6.5, deadlineMinutes: 40 };
+
+        var r1 = OrderManager.acceptAndPlan(order1);
+        var r2 = OrderManager.acceptAndPlan(order2);
+        var planBefore = Store.getRoutePlan();
+        var stepsBefore = planBefore.steps.length;
+
+        Store.deleteOrder(r1.order.id);
+        var planAfter = Router.generatePlan();
+        assertTrue(planAfter.steps.length < stepsBefore, '删除后步骤应减少');
+        assertEquals(1, planAfter.orderIds.length, '应只剩1个订单');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 14: 同区域任务在不影响时限时优先合并 ==========
+    function test14() {
+      clearData();
+      var name = '同区域任务在不影响时限时优先合并';
+      try {
+        var order1 = { orderName: 'A', shopName: 'sA', shopArea: '华强新天地', dropoffArea: '上东国际', price: 5, deadlineMinutes: 60 };
+        var order2 = { orderName: 'B', shopName: 'sB', shopArea: '华强新天地', dropoffArea: '御景园', price: 6, deadlineMinutes: 60 };
+
+        OrderManager.acceptAndPlan(order1);
+        var r2 = OrderManager.acceptAndPlan(order2);
+        var plan = r2.plan;
+
+        // 两个取餐在同一区域，应连在一起
+        var pickupSteps = [];
+        plan.steps.forEach(function (s, i) {
+          if (s.type === 'pickup') pickupSteps.push(i);
+        });
+
+        assertTrue(pickupSteps.length === 2, '应有2个取餐步骤');
+        // 同区域取餐步骤应该连续
+        assertTrue(pickupSteps[1] - pickupSteps[0] === 1, '同区域取餐应相邻, 实际: ' + pickupSteps);
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== TEST 15: 超时风险优先级高于最短距离 ==========
+    function test15() {
+      clearData();
+      var name = '超时风险优先级高于最短距离';
+      try {
+        // 订单B时间非常紧，订单A时间宽裕
+        var order1 = { orderName: 'A(宽裕)', shopName: '近处商家', shopArea: '华强新天地',
+                        dropoffArea: '上东国际', price: 5, deadlineMinutes: 120 };
+        var order2 = { orderName: 'B(紧急)', shopName: '远处商家', shopArea: '高铁站',
+                        dropoffArea: '市政府', price: 10, deadlineMinutes: 25 };
+
+        OrderManager.acceptAndPlan(order1);
+        var r2 = OrderManager.acceptAndPlan(order2);
+        var plan = r2.plan;
+
+        // B(紧急)的取餐应该优先 (距离虽远但时间紧)
+        var firstStep = plan.steps[0];
+        assertTrue(firstStep.orderId === r2.order.id, '紧急订单应优先处理');
+        logResult(name, true);
+      } catch (e) {
+        logResult(name, false, e.message);
+      }
+    }
+
+    // ========== 运行所有测试 ==========
+    function runAllTests() {
+      testResults = [];
+      passCount = 0;
+      failCount = 0;
+
+      test1();
+      test2();
+      test3();
+      test4();
+      test5();
+      test6();
+      test7();
+      test8();
+      test9();
+      test10();
+      test11();
+      test12();
+      test13();
+      test14();
+      test15();
+
+      renderResults();
+    }
+  </script>
+</body>
+</html>

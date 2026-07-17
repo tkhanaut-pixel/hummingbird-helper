@@ -1,0 +1,22 @@
+{
+  "name": "蜂鸟午高峰接单助手",
+  "short_name": "接单助手",
+  "description": "蜂鸟众包午高峰辅助决策与自动线路规划工具",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F5F5",
+  "theme_color": "#FF6B00",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

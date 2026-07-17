@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "description": "蜂鸟众包午高峰辅助决策工具 - 演示数据",
+  "demo_orders": [
+    {
+      "orderName": "订单 A - 奶茶",
+      "shopName": "华强新天地蜜雪冰城",
+      "shopArea": "华强新天地",
+      "dropoffArea": "上东国际",
+      "price": 5.0,
+      "deadlineMinutes": 35,
+      "status": "accepted"
+    },
+    {
+      "orderName": "订单 B - 黄焖鸡",
+      "shopName": "后营商圈黄焖鸡",
+      "shopArea": "后营商圈",
+      "dropoffArea": "御景园",
+      "price": 6.5,
+      "deadlineMinutes": 40,
+      "status": "accepted"
+    }
+  ]
+}
